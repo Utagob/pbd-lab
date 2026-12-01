@@ -1,61 +1,81 @@
 <?php
 
-if($_SERVER['REQUEST_METHOD'] === 'POST'){
-    $username = $_POST['username'];
-    $pwd = $_POST['pwd'];
-    $email = $_POST['email'];
-    
-    try {
-        require_once 'dbh.inc.php';
-        require_once 'signup_model.inc.php';
-        require_once 'signup_contr.inc.php';
+if (isset($_POST['signup-submit'])) {
 
-        // error handler
-        $errors = [];
+    require 'dbh.inc.php';
 
-        if(is_input_empty($username, $pwd, $email)){
-            $errors['empty_input'] = 'Fill in all fields!';
+    $username = $_POST['signup-username'];
+    $email = $_POST['signup-email'];
+    $password = $_POST['signup-password'];
+    $repeatpassword = $_POST['signup-repeat-password'];
+
+    if (empty($username) || empty($email) || empty($password) || empty($repeatpassword)) {
+        header("Location: ../signup.php?error=emptyfields&signup-username=" . $username . "&signup-email=" . $email);
+        exit();
+    } else if (!preg_match("/^[a-zA-Z0-9]*$/", $username) && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        header("Location: ../signup.php?error=invalidnameemail");
+        exit();
+    } else if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        header("Location: ../signup.php?error=invalidemail&signup-username=" . $username);
+        exit();
+    } else if (!preg_match("/^[a-zA-Z0-9]*$/", $username)) {
+        header("Location: ../signup.php?error=invalidname&signup-email=" . $email);
+        exit();
+    } else if ($password !== $repeatpassword) {
+        header("Location: ../signup.php?error=passwordcheck&signup-username=" . $username . "&signup-email=" . $email);
+        exit();
+    } else {
+        $sql = "SELECT Nume FROM utilizatori WHERE Nume = ?";
+        $stmt = mysqli_stmt_init($conn);
+        if (!mysqli_stmt_prepare($stmt, $sql)) {
+            header("Location: ../signup.php?error=sqlerror");
+            exit();
         }
-        if(is_email_invalid($email)){
-            $errors['invalid_email'] = 'Invalid email used!';
+        mysqli_stmt_bind_param($stmt, "s", $username);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_store_result($stmt);
+        if (mysqli_stmt_num_rows($stmt) > 0) {
+            mysqli_stmt_close($stmt);
+            header("Location: ../signup.php?error=nametaken&signup-email=" . $email);
+            exit();
         }
-        if(is_username_taken($pdo, $username)){
-            $errors['username_used'] = 'Username already taken!';
+        mysqli_stmt_close($stmt);
+
+        $sql = "SELECT utilizatoriEmail FROM utilizatori WHERE utilizatoriEmail = ?";
+        $stmt = mysqli_stmt_init($conn);
+        if (!mysqli_stmt_prepare($stmt, $sql)) {
+            header("Location: ../signup.php?error=sqlerror");
+            exit();
         }
-        if(is_password_short($pwd)) {
-            $errors['password_short'] = 'Password is too short!';
+        mysqli_stmt_bind_param($stmt, "s", $email);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_store_result($stmt);
+        if (mysqli_stmt_num_rows($stmt) > 0) {
+            mysqli_stmt_close($stmt);
+            header("Location: ../signup.php?error=emailused&signup-username=" . $username);
+            exit();
         }
-        if(is_email_registered($pdo, $email)){
-            $errors['empty_used'] = 'Email already registered!';
+        mysqli_stmt_close($stmt);
+
+        $sql = "INSERT INTO utilizatori (Nume, utilizatoriEmail, Parola) VALUES (?, ?, ?)";
+        $stmt = mysqli_stmt_init($conn);
+        if (!mysqli_stmt_prepare($stmt, $sql)) {
+            header("Location: ../signup.php?error=sqlerror");
+            exit();
         }
-
-        require_once 'config_session.inc.php';
-
-        if($errors){
-            $_SESSION['errors_signup'] = $errors;
-
-            $signupData = [
-                "username" => $username,
-                "email" => $email
-            ];
-            $_SESSION['signup_data'] = $signupData;
-
-            header('Location: ../index.php');
-            die();
+        $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+        mysqli_stmt_bind_param($stmt, "sss", $username, $email, $hashedPassword);
+        if (!mysqli_stmt_execute($stmt)) {
+            mysqli_stmt_close($stmt);
+            header("Location: ../signup.php?error=sqlerror");
+            exit();
         }
-        
-        create_user($pdo, $username, $pwd, $email);
-
-        header('Location: ../index.php?signup=success');
-
-        $pdo = null;
-        $stmt = null;
-
-        die();
-    } catch (PDOException $e) {
-        die("Query failed: " . $e->getMessage());
+        mysqli_stmt_close($stmt);
+        mysqli_close($conn);
+        header("Location: ../signup.php?signup=success");
+        exit();
     }
 } else {
-    header('Location: ../index.php');
-    die();
+    header("Location: ../signup.php");
+    exit();
 }

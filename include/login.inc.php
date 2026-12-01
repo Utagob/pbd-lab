@@ -1,59 +1,49 @@
 <?php
 
-if($_SERVER['REQUEST_METHOD'] === 'POST'){
-    $username = $_POST['username'];
-    $pwd = $_POST['pwd'];
+if(isset($_POST["login-submit"])){
 
-    try{
-        require_once 'dbh.inc.php';
-        require_once 'login_model.inc.php';
-        require_once 'login_contr.inc.php';
+    require 'dbh.inc.php';
 
-        $errors = [];
+    $email = $_POST["login-email"];
+    $password = $_POST["login-password"];
 
-        if(is_input_empty($username, $pwd)){
-            $errors['empty_input'] = 'Fill in all fields!';
+    if(empty($email) || empty($password)){
+        header("Location: ../index.php?error=emptyfields&login-email=" . $email);
+        exit();
+    } else {
+        $sql = "SELECT * FROM utilizatori WHERE utilizatoriEmail = ? OR Nume = ?;";
+        $stmt = mysqli_stmt_init($conn);
+        if (!mysqli_stmt_prepare($stmt, $sql)) {
+            header("Location: ../index.php?error=sqlerror");
+            exit();
         }
+        mysqli_stmt_bind_param($stmt, "ss", $email, $email);
+        mysqli_stmt_execute($stmt);
+        $results = mysqli_stmt_get_result($stmt);
+        if($row = mysqli_fetch_assoc($results)){
+            $pwdcheck = password_verify($password, $row['Parola']);
+            if($pwdcheck == false){
+                header("Location: ../index.php?error=wrongpassword");
+                exit();
+            } else if($pwdcheck == true){
+                session_start();
+                $_SESSION["Id_utilizator"] = $row["Id_utilizator"];
+                $_SESSION["Nume"] = $row["Nume"];
 
-        $result = get_user($pdo, $username);
-
-        if(!is_username_correct($result)){
-            $errors['login_incorrect'] = 'Incorrect login info!';
+                header("Location: ../index.php?login=success");
+                exit();
+            } else {
+                header("Location: ../index.php?error=wrongpassword");
+                exit();
+            }
+        } else {
+            header("Location: ../index.php?error=nouser");
+            exit();
         }
-        else if(!is_username_correct($result) && !is_pwd_correct($pwd, $result['pwd'])){
-            $errors['login_incorrect'] = 'Incorrect login info!';
-        }
-
-        require_once 'config_session.inc.php';
-
-        if($errors){
-            $_SESSION['errors_login'] = $errors;
-
-            header('Location: ../index.php');
-            die();
-        }
-
-        $newSessionId = session_create_id();
-        $sessionId = $newSessionId . '_' . $result['id'];
-        session_id($sessionId);
-
-        $_SESSION['user_id'] = $result['id'];
-        $_SESSION['user_username'] = htmlspecialchars($result['username']);
-        $_SESSION['user_email'] = $result['email'];
-        $_SESSION['user_date'] = $result['created_at'];
-
-        $_SESSION["last_regeneration"] = time();
-
-        header('Location: ../index.php?login=success');
-
-        $pdo = null;
-        $stmt = null;
-
-        die();
-    } catch (PDOException $e) {
-        die('Query failed: ' . $e->getMessage());
+        
     }
+
 } else {
-    header('Location: ../index.php');
-    die();
+    header("Location: ../index.php");
+    exit();
 }

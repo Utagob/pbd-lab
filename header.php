@@ -1,18 +1,5 @@
 <?php
-require_once "include/config_session.inc.php";
-require_once "include/login_view.inc.php";
-require_once "include/signup_view.inc.php";
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if(isset($_SESSION['user_id'])){
-        if (isset($_POST['submit'])) {
-            header('Location: profile.php');
-        }
-        if (isset($_POST['cta-btn'])) {   
-            header('Location: createEvent.php');
-        }
-    }
-}
+    session_start();
 ?>
 
 <!DOCTYPE html>
@@ -27,25 +14,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           rel="stylesheet" 
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" 
           crossorigin="anonymous">
-    <link id="theme" rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/index.css">
-    <link rel="stylesheet" href="css/footer.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Intel+One+Mono:ital,wght@0,300..700;1,300..700&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Open+Sans:ital,wght@0,300..800;1,300..800&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
 </head>
 
-<body class="p-2">
+<body class="p-2 d-flex flex-column align-items-center alert alert-secondary">
 
-    <header>
-        <div class="d-flex justify-content-between">
+    <header class="d-flex flex-column align-items-center w-100 alert alert-light">
+        <div class="d-flex justify-content-between w-100">
             <div class="logo" style="cursor: pointer;">Spotic</div>
-            <div class="right">
-                <form class="account" method="POST">
-                    <button class="btn btn-primary d-flex justify-content-center rounded" type="submit" name="submit">
-                        <span>AB</span>
-                    </button>
+            
+            <div class="d-flex align-items-center ">
+
+                <?php
+                    if(isset($_SESSION["Id_utilizator"])){
+                        echo '<span class="avatar theme-info">' . substr($_SESSION["Nume"], 0, 1) . '</span>
+                                <form action="include/logout.inc.php" method="post" class="m-1"> 
+                                <button type="submit" name="logout-submit" class="btn btn-primary">Logout</button>
+                                </form>';
+                    } else {
+                        echo '<form action="include/login.inc.php" method="post" class="d-flex w-100 m-1 gap-1"> 
+                                <input name="login-email" class="form-control" placeholder="name@example.com">
+                                <input type="password" name="login-password" class="form-control" placeholder="Parola...">
+                                <button type="submit" name="login-submit" class="btn btn-primary">Login</button>
+                            </form>
+                            <a class="m-1" href="signup.php">Signup</a>';
+                    }
+                ?>
+
+                <!-- <form action="include/login.inc.php" method="post" class="d-flex w-100 m-1 gap-1"> 
+                    <input name="login-email" class="form-control" placeholder="name@example.com">
+                    <input type="password" name="login-password" class="form-control" placeholder="Parola...">
+                    <button type="submit" name="login-submit" class="btn btn-primary">Login</button>
                 </form>
+                <a class="m-1" href="signup.php">Signup</a>
+                <form action="include/logout.inc.php" method="post" class="m-1"> 
+                    <button type="submit" name="logout-submit" class="btn btn-primary">Logout</button>
+                </form> -->
             </div>
         </div>
     </header>
+
+    

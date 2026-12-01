@@ -1,13 +1,12 @@
 <?php
 
-$host = 'localhost';
+$dbServername = 'localhost';
 $dbname = 'musicstreaming';
 $dbusername = 'root';
 $dbpwd = 'Iwbi8!2)/$9';
 
-try {
-    $pdo = new PDO("mysql:host=$host;dbname=$dbname", $dbusername, $dbpwd);
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch (PDOException $e) {
-    die('Connection failed: ' . $e->getMessage());
+$conn = mysqli_connect($dbServername, $dbusername,  $dbpwd, $dbname);
+
+if(!$conn){
+    die("Connection failed: " . mysqli_connect_error());
 }

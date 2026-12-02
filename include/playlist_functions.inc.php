@@ -175,7 +175,6 @@ function createPlaylistWithSongs(mysqli $conn, int $userId, string $name, string
 
 function savePlaylistTrackChanges(mysqli $conn, int $userId, int $playlistId, array $addIds, array $removeIds): bool
 {
-    // Verify playlist belongs to logged-in user
     $checkSql = "SELECT Id_playlist FROM playlist WHERE Id_playlist = ? AND Id_utilizator = ?";
     $checkStmt = mysqli_prepare($conn, $checkSql);
     mysqli_stmt_bind_param($checkStmt, 'ii', $playlistId, $userId);
@@ -236,7 +235,6 @@ function deleteUserPlaylists(mysqli $conn, int $userId, array $playlistIds): boo
         $types = 'i' . str_repeat('i', count($cleanIds));
         $params = array_merge([$userId], $cleanIds);
 
-        // Fetch owned playlist IDs & image paths first
         $selectSql = "SELECT Id_playlist, playlistImagine
                       FROM playlist
                       WHERE Id_utilizator = ? AND Id_playlist IN ($placeholders)";
